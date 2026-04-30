@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ARSIP_TAMIM - Multi User Kantor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
+<style>
+:root{--bg:#0a0e1a;--card:#1a1f2e;--border:rgba(255,255,255,.1);--text:#e8eef5;--accent:#f4b942;--accent2:#ec4899}
+[data-theme="light"]{--bg:#f5f5f5;--card:#fff;--border:rgba(0,0,0,.1);--text:#1a1a1a;--accent:#d97706;--accent2:#db2777}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;transition:background.2s}
+body{background:var(--bg);color:var(--text);padding:16px}
+.container{max-width:1600px;margin:0 auto}
+h1{font-size:28px;margin-bottom:8px;background:linear-gradient(135deg,var(--accent),var(--accent2),#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:900}
+.header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.user-info{display:flex;align-items:center;gap:12px;background:var(--card);padding:8px 16px;border-radius:20px;border:1px solid var(--border)}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:900;color:#000}
+.theme-toggle{padding:8px 16px;border-radius:20px;background:var(--card);border:1px solid var(--border);cursor:pointer;font-size:20px}
+.tabs{display:flex;gap:8px;margin:16px 0;background:var(--card);padding:6px;border-radius:12px;overflow-x:auto}
+.tab{padding:12px 20px;border:none;border-radius:8px;background:transparent;color:var(--text);font-weight:600;cursor:pointer;white-space:nowrap}
+.tab.active{background:var(--accent);color:#000}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:16px}
+@media(max-width:1200px){.grid{grid-template-columns:1fr}}
+label{font-size:11px;font-weight:700;display:block;margin:12px 0 4px;color:var(--accent);text-transform:uppercase}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px}
+textarea{resize:vertical;min-height:80px}
+.btn{padding:12px 20px;border:none;border-radius:10px;font-weight:700;cursor:pointer;background:var(--accent);color:#000;margin:6px 4px 6px 0;font-size:14px}
+.btn-ghost{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.btn-red{background:#ef4444;color:#fff}
+.btn-green{background:#22c55e;color:#000}
+.btn-small{padding:8px 12px;font-size:12px}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid var(--border)}
+th{background:var(--bg);color:var(--accent);font-size:11px;text-transform:uppercase;position:sticky;top:0;z-index:10}
+tr:hover{background:rgba(244,185,66,.05)}
+.badge{padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700}
+.badge-masuk{background:#22c55e;color:#000}
+.badge-keluar{background:#3b82f6;color:#fff}
+.badge-admin{background:#a855f7;color:#fff}
+.badge-user{background:#06b6d4;color:#000}
+.badge-viewer{background:#6b7280;color:#fff}
+.tag{display:inline-block;padding:4px 10px;background:rgba(244,185,66,.15);border:1px solid var(--accent);border-radius:20px;font-size:11px;margin:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--bg);padding:16px;border-radius:12px;text-align:center;border:1px solid var(--border)}
+.stat-num{font-size:24px;font-weight:900;color:var(--accent)}
+.stat-label{font-size:11px;opacity:.6;margin-top:4px}
+.search{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.search input{flex:1;min-width:200px}
+.file-drop{border:2px dashed var(--border);border-radius:12px;padding:20px;text-align:center;cursor:pointer;margin:12px 0}
+.file-drop:hover{border-color:var(--accent);background:rgba(244,185,66,.05)}
+.file-preview{max-width:100%;max-height:200px;border-radius:8px;margin:8px 0}
+.hidden{display:none}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);z-index:100;padding:20px;overflow-y:auto}
+.modal-content{background:var(--card);max-width:900px;margin:40px auto;padding:24px;border-radius:16px;border:1px solid var(--border)}
+.close{float:right;font-size:28px;cursor:pointer}
+.ocr-status{font-size:11px;color:var(--accent);margin-top:8px}
+.reminder{padding:12px;background:rgba(239,68,68,.1);border-left:3px solid #ef4444;border-radius:8px;margin:8px 0;font-size:13px}
+.kategori-item{display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg);border-radius:8px;margin:6px 0;border:1px solid var(--border)}
+.sub-kategori{margin-left:20px;font-size:12px;opacity:.8}
+.input-row{display:flex;gap:8px;margin-bottom:12px}
+.input-row input{flex:1}
+.ai-summary{background:rgba(168,85,247,.1);border-left:3px solid #a855f7;padding:12px;border-radius:8px;margin:12px 0;font-size:13px}
+.timeline{position:relative;padding-left:30px}
+.timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--border)}
+.timeline-item{position:relative;margin-bottom:16px}
+.timeline-item::before{content:'';position:absolute;left:-26px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--accent)}
+.disposisi{padding:8px;background:var(--bg);border-radius:8px;margin:6px 0;font-size:12px;border:1px solid var(--border)}
+.login-container{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.login-card{max-width:400px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px}
+.user-item{display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--bg);border-radius:8px;margin:8px 0;border:1px solid var(--border)}
+</style>
+</head>
+<body data-theme="dark">
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="login-container">
+  <div class="login-card">
+    <h1 style="text-align:center;margin-bottom:24px">📂 ARSIP_TAMIM</h1>
+    <label>Username</label>
+    <input type="text" id="loginUser" placeholder="admin" autocomplete="username">
+    <label>Password</label>
+    <input type="password" id="loginPass" placeholder="admin123" autocomplete="current-password">
+    <button class="btn" style="width:100%;margin-top:16px" onclick="login()">🔐 Login</button>
+    <p style="font-size:11px;opacity:.6;text-align:center;margin-top:16px">Default: admin / admin123</p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" class="container hidden">
+  <div class="header">
+    <div>
+      <h1>📂 ARSIP_TAMIM</h1>
+      <p style="opacity:.6;font-size:13px">Sistem Arsip Kantor - Multi User + Role Management</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="user-info">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div>
+          <div style="font-weight:700;font-size:13px" id="userName">Admin</div>
+          <div style="font-size:11px;opacity:.6" id="userRole">Administrator</div>
+        </div>
+      </div>
+      <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+      <button class="btn btn-red btn-small" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard')">📊 Dashboard</button>
+    <button class="tab" onclick="showTab('input')" id="tabInput">➕ Input Surat</button>
+    <button class="tab" onclick="showTab('arsip')">📁 Arsip</button>
+    <button class="tab" onclick="showTab('kategori')" id="tabKategori">🏷️ Master Data</button>
+    <button class="tab" onclick="showTab('users')" id="tabUsers">👥 Users</button>
+    <button class="tab" onclick="showTab('analytics')">📈 Analytics</button>
+    <button class="tab" onclick="showTab('audit')">📜 Audit Log</button>
+  </div>
+  <div id="dashboard-tab">
+    <div class="stats">
+      <div class="stat"><div class="stat-num" id="totalSurat">0</div><div class="stat-label">TOTAL SURAT</div></div>
+      <div class="stat"><div class="stat-num" id="suratMasuk">0</div><div class="stat-label">MASUK</div></div>
+      <div class="stat"><div class="stat-num" id="suratKeluar">0</div><div class="stat-label">KELUAR</div></div>
+      <div class="stat"><div class="stat-num" id="bulanIni">0</div><div class="stat-label">BULAN INI</div></div>
+      <div class="stat"><div class="stat-num" id="perluBalas">0</div><div class="stat-label">PERLU BALAS</div></div>
+      <div class="stat"><div class="stat-num" id="totalUser">0</div><div class="stat-label">TOTAL USER</div></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:12px">⏰ Reminder & Disposisi</h3>
+      <div id="reminderList"></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3 style="margin-bottom:12px">Surat 6 Bulan Terakhir</h3><canvas id="chartBulanan"></canvas></div>
+      <div class="card"><h3 style="margin-bottom:12px">Aktivitas User</h3><canvas id="chartUser"></canvas></div>
+    </div>
+  </div>
+
+  <div id="input-tab" class="hidden">
+    <div class="card">
+      <h2 style="margin-bottom:16px">➕ Input Surat</h2>
+      <div class="file-drop" onclick="$('fileInput').click()">
+        <div style="font-size:32px">📄</div>
+        <div style="margin-top:8px;font-weight:700">Upload Scan Surat / Foto Multi-Page</div>
+        <div class="ocr-status" id="ocrStatus"></div>
+        <img id="filePreview" class="file-preview hidden">
+      </div>
+      <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none" onchange="handleFile(event)">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+        <div><label>Jenis Surat</label><select id="jenis"><option value="masuk">Surat Masuk</option><option value="keluar">Surat Keluar</option></select></div>
+        <div><label>Kategori</label><select id="kategori" onchange="updateSubKategori()"></select></div>
+        <div><label>Sub-Kategori</label><select id="subKategori"><option>-</option></select></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div><label>Nomor Surat</label><input type="text" id="noSurat" placeholder="001/SM/IX/2026"></div>
+        <div><label>Tanggal Surat</label><input type="date" id="tglSurat"></div>
+      </div>
+      <label>Pengirim / Tujuan</label><input type="text" id="asal" placeholder="PT Maju Jaya / Dinas Pendidikan">
+      <label>Perihal</label><input type="text" id="perihal" placeholder="Undangan Rapat Koordinasi">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div><label>Deadline Balas</label><input type="date" id="deadline"></div>
+        <div><label>Prioritas</label><select id="prioritas"><option>Normal</option><option>Penting</option><option>Segera</option><option>Rahasia</option></select></div>
+      </div>
+      <label>Tags (pisahkan koma)</label><input type="text" id="tags" placeholder="kontrak, 2026, urgent">
+      <label>Relasi ke Surat No.</label><input type="text" id="relasi" placeholder="001/SM/IX/2026">
+      <label>Ringkasan Isi / OCR Result</label><textarea id="ringkasan" rows="4" placeholder="Isi singkat surat atau hasil OCR..."></textarea>
+      <button class="btn btn-ghost btn-small" onclick="generateAISummary()">🤖 AI Summary</button>
+      <div id="aiSummaryBox" class="ai-summary hidden"></div>
+      <label>Lokasi Fisik</label><input type="text" id="lokasi" placeholder="Lemari A, Map 3">
+      <label>Disposisi / Catatan</label><textarea id="disposisi" rows="2" placeholder="Diteruskan ke..."></textarea>
+      <button class="btn" onclick="simpanSurat()">💾 Simpan Arsip</button>
+      <button class="btn btn-ghost" onclick="resetForm()">🔄 Reset</button>
+    </div>
+  </div>
+
+  <div id="arsip-tab" class="hidden">
+    <div class="card">
+      <div class="search">
+        <input type="text" id="search" placeholder="Cari nomor, perihal, isi surat, tag..." onkeyup="cariSurat()">
+        <select id="filterJenis" onchange="cariSurat()"><option value="">Semua Jenis</option><option value="masuk">Masuk</option><option value="keluar">Keluar</option></select>
+        <select id="filterKategori" onchange="cariSurat()"><option value="">Semua Kategori</option></select>
+        <select id="filterUser" onchange="cariSurat()"><option value="">Semua User</option></select>
+        <button class="btn btn-green" onclick="exportExcel()">📥 Export</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>No. Surat</th><th>Tanggal</th><th>Jenis</th><th>Perihal</th><th>Kategori</th><th>Prioritas</th><th>User</th><th>Aksi</th></tr></thead>
+          <tbody id="tabelSurat"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="kategori-tab" class="hidden">
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin-bottom:16px">🏷️ Kelola Kategori</h2>
+        <label>Tambah Kategori</label>
+        <div class="input-row">
+          <input type="text" id="kategoriBaru" placeholder="Nama kategori...">
+          <button class="btn btn-small" onclick="tambahKategori()">+ Tambah</button>
+        </div>
+        <div id="kategoriList"></div>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:16px">📂 Kelola Sub-Kategori</h2>
+        <label>Pilih Kategori Induk</label><select id="parentKategori" onchange="renderSubKategori()"></select>
+        <label>Tambah Sub-Kategori</label>
+        <div class="input-row">
+          <input type="text" id="subKategoriBaru" placeholder="Nama sub-kategori...">
+          <button class="btn btn-small" onclick="tambahSubKategori()">+ Tambah</button>
+        </div>
+        <div id="subKategoriList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="users-tab" class="hidden">
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin-bottom:16px">👥 Kelola User</h2>
+        <label>Username</label><input type="text" id="newUsername" placeholder="budi">
+        <label>Password</label><input type="password" id="newPassword" placeholder="min 6 karakter">
+        <label>Nama Lengkap</label><input type="text" id="newFullname" placeholder="Budi Santoso">
+        <label>Role</label><select id="newRole"><option value="user">User</option><option value="viewer">Viewer</option><option value="admin">Admin</option></select>
+        <button class="btn" onclick="tambahUser()">➕ Tambah User</button>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:16px">📋 Daftar User</h2>
+        <div id="userList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="analytics-tab" class="hidden">
+    <div class="grid">
+      <div class="card"><h3 style="margin-bottom:12px">Trend 12 Bulan</h3><canvas id="chartTrend"></canvas></div>
+      <div class="card"><h3 style="margin-bottom:12px">Top 10 Pengirim/Tujuan</h3><canvas id="chartAsal"></canvas></div>
+      <div class="card"><h3 style="margin-bottom:12px">Distribusi Prioritas</h3><canvas id="chartPrioritas"></canvas></div>
+      <div class="card"><h3 style="margin-bottom:12px">Produktivitas User</h3><canvas id="chartProduktivitas"></canvas></div>
+    </div>
+  </div>
+
+  <div id="audit-tab" class="hidden">
+    <div class="card">
+      <h2 style="margin-bottom:16px">📜 Audit Log / Riwayat Aktivitas</h2>
+      <div class="timeline" id="auditLog"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <span class="close" onclick="tutupModal()">&times;</span>
+    <h2 id="modalTitle">Detail Surat</h2>
+    <div id="modalBody" style="margin-top:16px"></div>
+  </div>
+</div>
+<script>
+// ===== GLOBAL VARS =====
+let users = JSON.parse(localStorage.getItem('arsipin_users') || '[{"id":1,"username":"admin","password":"admin123","fullname":"Administrator","role":"admin"}]');
+let currentUser = null;
+let data = JSON.parse(localStorage.getItem('arsipin_v4_data') || '[]');
+let kategoriData = JSON.parse(localStorage.getItem('arsipin_kategori_v3') || '{"Umum":[],"Keuangan":["Invoice","Kwitansi","SPJ"],"Kepegawaian":["SK","Kontrak","Cuti"],"Undangan":[],"Perizinan":[],"Laporan":["Bulanan","Tahunan"],"Kontrak":["MoU","PKS"]}');
+let auditLog = JSON.parse(localStorage.getItem('arsipin_audit') || '[]');
+let currentFile = null;
+const $ = id => document.getElementById(id);
+
+// ===== LOGIN SYSTEM =====
+function login() {
+  const u = $('loginUser').value;
+  const p = $('loginPass').value;
+  const user = users.find(x=>x.username===u && x.password===p);
+  if(!user) return alert('Username/Password salah!');
+  currentUser = user;
+  localStorage.setItem('arsipin_current_user', JSON.stringify(user));
+  $('loginScreen').classList.add('hidden');
+  $('mainApp').classList.remove('hidden');
+  initApp();
+  addAudit('Login', user.username);
+}
+
+function logout() {
+  if(confirm('Logout?')) {
+    addAudit('Logout', currentUser.username);
+    currentUser = null;
+    localStorage.removeItem('arsipin_current_user');
+    location.reload();
+  }
+}
+
+function checkLogin() {
+  const saved = localStorage.getItem('arsipin_current_user');
+  if(saved) {
+    currentUser = JSON.parse(saved);
+    $('loginScreen').classList.add('hidden');
+    $('mainApp').classList.remove('hidden');
+    initApp();
+  }
+}
+
+function initApp() {
+  $('userName').textContent = currentUser.fullname;
+  $('userRole').textContent = currentUser.role.toUpperCase();
+  $('userAvatar').textContent = currentUser.fullname[0].toUpperCase();
+  
+  if(currentUser.role!== 'admin') {
+    $('tabKategori').style.display = 'none';
+    $('tabUsers').style.display = 'none';
+  }
+  if(currentUser.role === 'viewer') {
+    $('tabInput').style.display = 'none';
+  }
+  
+  $('tglSurat').valueAsDate = new Date();
+  renderKategori();
+  renderUsers();
+  render();
+}
+
+// ===== USER MANAGEMENT =====
+function tambahUser() {
+  if(currentUser.role!== 'admin') return alert('Hanya admin!');
+  const u = {
+    id: Date.now(),
+    username: $('newUsername').value.trim(),
+    password: $('newPassword').value,
+    fullname: $('newFullname').value.trim(),
+    role: $('newRole').value
+  };
+  if(!u.username||!u.password||!u.fullname) return alert('Lengkapi semua field!');
+  if(users.find(x=>x.username===u.username)) return alert('Username sudah ada!');
+  if(u.password.length<6) return alert('Password min 6 karakter!');
+  users.push(u);
+  localStorage.setItem('arsipin_users', JSON.stringify(users));
+  $('newUsername').value = '';
+  $('newPassword').value = '';
+  $('newFullname').value = '';
+  renderUsers();
+  addAudit('Tambah User', u.username);
+  alert('✅ User berhasil ditambahkan!');
+}
+
+function hapusUser(id) {
+  if(id === 1) return alert('Tidak bisa hapus admin utama!');
+  if(!confirm('Hapus user ini?')) return;
+  const u = users.find(x=>x.id===id);
+  users = users.filter(x=>x.id!==id);
+  localStorage.setItem('arsipin_users', JSON.stringify(users));
+  renderUsers();
+  addAudit('Hapus User', u.username);
+}
+
+function renderUsers() {
+  $('userList').innerHTML = users.map(u => `
+    <div class="user-item">
+      <div>
+        <div style="font-weight:700">${u.fullname}</div>
+        <div style="font-size:11px;opacity:.6">@${u.username} • <span class="badge badge-${u.role}">${u.role.toUpperCase()}</span></div>
+      </div>
+      ${u.id!==1?`<button class="btn btn-red btn-small" onclick="hapusUser(${u.id})">Hapus</button>`:''}
+    </div>
+  `).join('');
+  $('totalUser').textContent = users.length;
+}
+
+// ===== THEME =====
+function toggleTheme() {
+  const theme = document.body.dataset.theme === 'light'? 'dark' : 'light';
+  document.body.dataset.theme = theme;
+  document.querySelector('.theme-toggle').textContent = theme === 'light'? '☀️' : '🌙';
+  localStorage.setItem('theme', theme);
+}
+if(localStorage.getItem('theme')==='light') toggleTheme();
+
+// ===== AUDIT LOG =====
+function addAudit(action, detail) {
+  auditLog.unshift({id:Date.now(),action,detail,user:currentUser.username,time:new Date().toISOString()});
+  if(auditLog.length>200) auditLog.pop();
+  localStorage.setItem('arsipin_audit', JSON.stringify(auditLog));
+}
+
+function renderAudit() {
+  $('auditLog').innerHTML = auditLog.slice(0,100).map(a=>`
+    <div class="timeline-item">
+      <div style="font-weight:700;color:var(--accent)">${a.action}</div>
+      <div style="font-size:12px;margin:4px 0">${a.detail}</div>
+      <div style="font-size:11px;opacity:.6">${a.user} • ${new Date(a.time).toLocaleString('id-ID')}</div>
+    </div>
+  `).join('') || '<div style="opacity:.6">Belum ada aktivitas</div>';
+}
+
+// ===== KATEGORI =====
+function renderKategori() {
+  const cats = Object.keys(kategoriData);
+  [$('kategori'), $('filterKategori'), $('parentKategori')].forEach(sel => {
+    if(!sel) return;
+    sel.innerHTML = sel.id==='filterKategori'?'<option value="">Semua Kategori</option>':'';
+    cats.forEach(k => sel.innerHTML += `<option value="${k}">${k}</option>`);
+  });
+  const userFilter = $('filterUser');
+  if(userFilter) {
+    userFilter.innerHTML = '<option value="">Semua User</option>' + users.map(u=>`<option value="${u.username}">${u.fullname}</option>`).join('');
+  }
+  $('kategoriList').innerHTML = cats.map(k => `
+    <div class="kategori-item">
+      <span>${k} (${kategoriData[k].length} sub)</span>
+      ${k!=='Umum'?`<button class="btn btn-red btn-small" onclick="hapusKategori('${k}')">Hapus</button>`:''}
+    </div>
+  `).join('');
+  updateSubKategori();
+}
+
+function tambahKategori() {
+  if(currentUser.role!== 'admin') return alert('Hanya admin!');
+  const nama = $('kategoriBaru').value.trim();
+  if(!nama) return alert('Nama kategori kosong!');
+  if(kategoriData[nama]) return alert('Kategori sudah ada!');
+  kategoriData[nama] = [];
+  saveKategori();
+  $('kategoriBaru').value = '';
+  renderKategori();
+  addAudit('Tambah Kategori', nama);
+}
+
+function hapusKategori(nama) {
+  if(currentUser.role!== 'admin') return alert('Hanya admin!');
+  if(!confirm('Hapus kategori "'+nama+'"?')) return;
+  delete kategoriData[nama];
+  saveKategori();
+  renderKategori();
+  addAudit('Hapus Kategori', nama);
+}
+
+function renderSubKategori() {
+  const parent = $('parentKategori').value;
+  $('subKategoriList').innerHTML = kategoriData[parent]?.map(s => `
+    <div class="kategori-item sub-kategori">
+      <span>└ ${s}</span>
+      <button class="btn btn-red btn-small" onclick="hapusSubKategori('${parent}','${s}')">Hapus</button>
+    </div>
+  `).join('') || '';
+}
+
+function tambahSubKategori() {
+  if(currentUser.role!== 'admin') return alert('Hanya admin!');
+  const parent = $('parentKategori').value;
+  const nama = $('subKategoriBaru').value.trim();
+  if(!nama) return alert('Nama sub-kategori kosong!');
+  if(kategoriData[parent].includes(nama)) return alert('Sub-kategori sudah ada!');
+  kategoriData[parent].push(nama);
+  saveKategori();
+  $('subKategoriBaru').value = '';
+  renderSubKategori();
+  addAudit('Tambah Sub-Kategori', `${parent} > ${nama}`);
+}
+
+function hapusSubKategori(parent, nama) {
+  if(currentUser.role!== 'admin') return alert('Hanya admin!');
+  if(!confirm('Hapus sub-kategori "'+nama+'"?')) return;
+  kategoriData[parent] = kategoriData[parent].filter(s=>s!==nama);
+  saveKategori();
+  renderSubKategori();
+  addAudit('Hapus Sub-Kategori', `${parent} > ${nama}`);
+}
+
+function updateSubKategori() {
+  const kat = $('kategori').value;
+  $('subKategori').innerHTML = '<option>-</option>' + (kategoriData[kat]?.map(s=>`<option>${s}</option>`).join('') || '');
+}
+
+function saveKategori() {
+  localStorage.setItem('arsipin_kategori_v3', JSON.stringify(kategoriData));
+}
+
+// ===== TABS =====
+window.showTab = tab => {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('[id$="-tab"]').forEach(t=>t.classList.add('hidden'));
+  event.target.classList.add('active');
+  $(tab+'-tab').classList.remove('hidden');
+  if(tab==='dashboard'||tab==='analytics') renderCharts();
+  if(tab==='kategori') renderKategori();
+  if(tab==='audit') renderAudit();
+  if(tab==='users') renderUsers();
+};
+
+// ===== OCR & AI =====
+async function handleFile(e) {
+  const files = Array.from(e.target.files);
+  if(!files.length) return;
+  currentFile = files[0];
+  let fullText = '';
+  for(let i=0;i<files.length;i++) {
+    const file = files[i];
+    if(file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        $('filePreview').src = e.target.result;
+        $('filePreview').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+      $('ocrStatus').textContent = `🔍 OCR Page ${i+1}/${files.length}...`;
+      try {
+        const { data: { text } } = await Tesseract.recognize(file, 'ind+eng');
+        fullText += text + '\n\n';
+      } catch(err) {
+        $('ocrStatus').textContent = '❌ OCR Gagal: '+err.message;
+      }
+    }
+  }
+  $('ringkasan').value = fullText;
+  $('ocrStatus').textContent = '✅ OCR Selesai! ' + files.length + ' halaman';
+  const noMatch = fullText.match(/\d{1,4}\/[A-Z]+\/[IVX]+\/\d{4}/);
+  if(noMatch) $('noSurat').value = noMatch[0];
+}
+
+async function generateAISummary() {
+  const text = $('ringkasan').value;
+  if(!text) return alert('Isi ringkasan/OCR dulu!');
+  $('aiSummaryBox').innerHTML = '🤖 AI Processing...';
+  $('aiSummaryBox').classList.remove('hidden');
+  const sentences = text.split(/[.!?]+/).filter(s=>s.trim().length>20);
+  const keywords = ['mohon','harap','dengan ini','untuk','sehubungan','menindaklanjuti','disampaikan','perihal'];
+  let summary = sentences[0] || '';
+  sentences.forEach(s=>{
+    if(keywords.some(k=>s.toLowerCase().includes(k)) && summary.length<300) summary += '. ' + s.trim();
+  });
+  $('aiSummaryBox').innerHTML = `<b>🤖 AI Summary:</b><br>${summary}.`;
+}
+
+// ===== SIMPAN SURAT ANTI NULL v4.2 =====
+function simpanSurat() {
+  if(!currentUser) return alert('Error: Belum login!');
+  if(currentUser.role==='viewer') return alert('Viewer tidak bisa input data!');
+  
+  // Safe getter - kalo element ga ada, return kosong
+  const getVal = id => {
+    const el = $(id);
+    if(!el) {
+      console.warn('Element tidak ditemukan:', id);
+      return '';
+    }
+    return el.value || '';
+  };
+  
+  // Auto-set default
+  const jenisEl = $('jenis');
+  if(jenisEl &&!jenisEl.value) jenisEl.value = 'masuk';
+  
+  const katEl = $('kategori');
+  if(katEl &&!katEl.value) katEl.value = 'Umum';
+  
+  const subKatEl = $('subKategori');
+  if(subKatEl &&!subKatEl.value) subKatEl.value = '-';
+  
+  // Validasi wajib
+  const noSurat = getVal('noSurat').trim();
+  const perihal = getVal('perihal').trim();
+  
+  if(!noSurat) {
+    alert('Nomor Surat wajib diisi!');
+    const el = $('noSurat');
+    if(el) el.focus();
+    return;
+  }
+  if(!perihal) {
+    alert('Perihal wajib diisi!');
+    const el = $('perihal');
+    if(el) el.focus();
+    return;
+  }
+  
+  // Simpan
+  try {
+    const surat = {
+      id: Date.now(),
+      jenis: getVal('jenis') || 'masuk',
+      noSurat: noSurat,
+      tglSurat: getVal('tglSurat') || new Date().toISOString().split('T')[0],
+      asal: getVal('asal').trim(),
+      perihal: perihal,
+      kategori: getVal('kategori') || 'Umum',
+      subKategori: getVal('subKategori') || '-',
+      ringkasan: getVal('ringkasan').trim(),
+      aiSummary: getVal('aiSummaryBox') || '',
+      lokasi: getVal('lokasi').trim(),
+      deadline: getVal('deadline'),
+      prioritas: getVal('prioritas') || 'Normal',
+      tags: getVal('tags').split(',').map(t=>t.trim()).filter(t=>t),
+      relasi: getVal('relasi').trim(),
+      disposisi: getVal('disposisi').trim(),
+      fileName: currentFile?.name || null,
+      user: currentUser.username,
+      userFullname: currentUser.fullname,
+      created: new Date().toISOString(),
+      updated: new Date().toISOString()
+    };
+    
+    data.unshift(surat);
+    save();
+    render();
+    resetForm();
+    addAudit('Input Surat', surat.noSurat);
+    alert('✅ Surat '+surat.noSurat+' berhasil diarsipkan!');
+    
+    // Auto pindah ke tab Arsip
+    document.querySelector('.tab[onclick="showTab(\'arsip\')"]').click();
+    
+  } catch(err) {
+    console.error('GAGAL SIMPAN:', err);
+    alert('Gagal simpan: ' + err.message);
+  }
+}
+
+function resetForm() {
+  const ids = ['noSurat','asal','perihal','ringkasan','lokasi','deadline','tags','relasi','disposisi','fileInput'];
+  ids.forEach(id => {
+    const el = $(id);
+    if(el) el.value = '';
+  });
+  const preview = $('filePreview');
+  if(preview) preview.classList.add('hidden');
+  const ocr = $('ocrStatus');
+  if(ocr) ocr.textContent = '';
+  const ai = $('aiSummaryBox');
+  if(ai) ai.classList.add('hidden');
+  currentFile = null;
+  const tgl = $('tglSurat');
+  if(tgl) tgl.valueAsDate = new Date();
+  const jenis = $('jenis');
+  if(jenis) jenis.value = 'masuk';
+  const kat = $('kategori');
+  if(kat) kat.value = 'Umum';
+  updateSubKategori();
+}
+
+function render() {
+  const filter = $('search').value.toLowerCase();
+  const jenis = $('filterJenis').value;
+  const kategori = $('filterKategori').value;
+  const filterUser = $('filterUser').value;
+  
+  let viewData = data;
+  if(currentUser.role === 'user') {
+    viewData = data.filter(s => s.user === currentUser.username);
+  }
+  
+  const fuse = new Fuse(viewData, {keys:['noSurat','perihal','asal','ringkasan','tags'],threshold:0.4});
+  const filtered = filter? fuse.search(filter).map(r=>r.item) : viewData;
+  const finalFiltered = filtered.filter(s => {
+    const matchJenis =!jenis || s.jenis === jenis;
+    const matchKat =!kategori || s.kategori === kategori;
+    const matchUser =!filterUser || s.user === filterUser;
+    return matchJenis && matchKat && matchUser;
+  });
+  
+  $('tabelSurat').innerHTML = finalFiltered.map(s => {
+    const isOverdue = s.deadline && new Date(s.deadline) < new Date();
+    const prioColor = {Normal:'#22c55e',Penting:'#f4b942',Segera:'#ef4444',Rahasia:'#a855f7'}[s.prioritas]||'#22c55e';
+    const canEdit = currentUser.role === 'admin' || s.user === currentUser.username;
+    return `
+    <tr onclick="lihatDetail(${s.id})" style="cursor:pointer;${isOverdue?'background:rgba(239,68,68,.1)':''}">
+      <td><b>${s.noSurat}</b></td>
+      <td>${new Date(s.tglSurat).toLocaleDateString('id-ID')}</td>
+      <td><span class="badge badge-${s.jenis}">${s.jenis.toUpperCase()}</span></td>
+      <td>${s.perihal}</td>
+      <td>${s.kategori}${s.subKategori&&s.subKategori!=='-'?' / '+s.subKategori:''}</td>
+      <td><span style="color:${prioColor};font-weight:700">${s.prioritas}</span></td>
+      <td>${s.userFullname||s.user}</td>
+      <td>
+        <button class="btn-ghost btn-small" onclick="event.stopPropagation();genQR(${s.id})">QR</button>
+        ${canEdit?`<button class="btn-ghost btn-small" onclick="event.stopPropagation();hapusSurat(${s.id})">Del</button>`:''}
+      </td>
+    </tr>
+  `}).join('');
+  
+  const myData = currentUser.role === 'admin'? data : data.filter(s=>s.user===currentUser.username);
+  $('totalSurat').textContent = myData.length;
+  $('suratMasuk').textContent = myData.filter(s=>s.jenis==='masuk').length;
+  $('suratKeluar').textContent = myData.filter(s=>s.jenis==='keluar').length;
+  const thisMonth = new Date().getMonth();
+  $('bulanIni').textContent = myData.filter(s=>new Date(s.tglSurat).getMonth()===thisMonth).length;
+  $('perluBalas').textContent = myData.filter(s=>s.deadline && new Date(s.deadline)>=new Date()).length;
+  
+  const reminders = myData.filter(s=>s.deadline && new Date(s.deadline)>=new Date()).slice(0,5);
+  $('reminderList').innerHTML = reminders.length? reminders.map(s=>`
+    <div class="reminder">
+      <b>${s.noSurat}</b> - ${s.perihal}<br>
+      Deadline: ${new Date(s.deadline).toLocaleDateString('id-ID')} | Prioritas: <span style="color:${{Normal:'#22c55e',Penting:'#f4b942',Segera:'#ef4444',Rahasia:'#a855f7'}[s.prioritas]}">${s.prioritas}</span>
+      ${s.disposisi?`<div class="disposisi">📝 ${s.disposisi}</div>`:''}
+    </div>
+  `).join('') : '<div style="opacity:.6">Tidak ada deadline mendekati</div>';
+  renderCharts();
+}
+
+function cariSurat() { render(); }
+
+function lihatDetail(id) {
+  const s = data.find(x=>x.id===id);
+  const related = data.filter(x=>x.relasi===s.noSurat || s.relasi===x.noSurat);
+  $('modalTitle').textContent = s.noSurat;
+  $('modalBody').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px">
+      <div><b>Jenis:</b><br><span class="badge badge-${s.jenis}">${s.jenis.toUpperCase()}</span></div>
+      <div><b>Kategori:</b><br>${s.kategori}${s.subKategori&&s.subKategori!=='-'?' / '+s.subKategori:''}</div>
+      <div><b>Prioritas:</b><br><span style="color:${{Normal:'#22c55e',Penting:'#f4b942',Segera:'#ef4444',Rahasia:'#a855f7'}[s.prioritas]};font-weight:700">${s.prioritas}</span></div>
+      <div><b>Tanggal:</b><br>${new Date(s.tglSurat).toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+      <div><b>Deadline:</b><br>${s.deadline? new Date(s.deadline).toLocaleDateString('id-ID') : '-'}</div>
+      <div><b>Input by:</b><br>${s.userFullname||s.user}</div>
+    </div>
+    <p><b>Perihal:</b><br>${s.perihal}</p>
+    <p><b>Pengirim/Tujuan:</b><br>${s.asal}</p>
+    <p><b>Lokasi Fisik:</b><br>${s.lokasi||'-'}</p>
+    <p><b>File:</b><br>${s.fileName||'Tidak ada'}</p>
+    ${s.tags?.length?`<p><b>Tags:</b><br>${s.tags.map(t=>`<span class="tag">${t}</span>`).join(' ')}</p>`:''}
+    ${s.relasi?`<p><b>Relasi Surat:</b><br>${s.relasi}</p>`:''}
+    ${s.disposisi?`<p><b>Disposisi:</b><br>${s.disposisi}</p>`:''}
+    <hr style="margin:16px 0;border-color:var(--border)">
+    <p><b>Ringkasan/OCR:</b><br>${s.ringkasan||'-'}</p>
+    ${s.aiSummary?`<div class="ai-summary">${s.aiSummary}</div>`:''}
+    ${related.length?`<p><b>Surat Terkait:</b><br>${related.map(r=>`<span class="tag">${r.noSurat}</span>`).join(' ')}</p>`:''}
+    <div style="margin-top:20px;text-align:center"><canvas id="qrCanvas"></canvas></div>
+  `;
+  $('modal').style.display = 'block';
+  QRCode.toCanvas(document.getElementById('qrCanvas'), JSON.stringify({no:s.noSurat,tgl:s.tglSurat,lokasi:s.lokasi}), {width:150});
+}
+
+function tutupModal() { $('modal').style.display = 'none'; }
+
+function hapusSurat(id) {
+  const s = data.find(x=>x.id===id);
+  if(currentUser.role!== 'admin' && s.user!== currentUser.username) return alert('Tidak ada akses!');
+  if(confirm('Hapus surat ini dari arsip?')) {
+    data = data.filter(s=>s.id!==id);
+    save();
+    render();
+    addAudit('Hapus Surat', s.noSurat);
+  }
+}
+
+function genQR(id) {
+  const s = data.find(x=>x.id===id);
+  const qrData = `No: ${s.noSurat}\nTgl: ${s.tglSurat}\nLokasi: ${s.lokasi}`;
+  QRCode.toDataURL(qrData, {width:300}, (err,url) => {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `QR-${s.noSurat}.png`;
+    a.click();
+  });
+}
+
+function exportExcel() {
+  const exportData = currentUser.role === 'admin'? data : data.filter(s=>s.user===currentUser.username);
+  const ws = XLSX.utils.json_to_sheet(exportData.map(s=>({
+    'No Surat': s.noSurat, 'Tanggal': s.tglSurat, 'Jenis': s.jenis,
+    'Perihal': s.perihal, 'Kategori': s.kategori, 'Sub-Kategori': s.subKategori,
+    'Prioritas': s.prioritas, 'Asal/Tujuan': s.asal, 'Deadline': s.deadline, 
+    'Tags': s.tags?.join(', '), 'Lokasi': s.lokasi, 'User': s.userFullname, 'Ringkasan': s.ringkasan
+  })));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Arsip Surat');
+  XLSX.writeFile(wb, 'arsip-surat-'+new Date().toISOString().split('T')[0]+'.xlsx');
+  addAudit('Export Excel', exportData.length + ' surat');
+}
+
+let charts = {};
+function renderCharts() {
+  Object.values(charts).forEach(c=>c.destroy());
+  const viewData = currentUser.role === 'admin'? data : data.filter(s=>s.user===currentUser.username);
+  
+  const months = [...Array(6)].map((_,i)=>{
+    const d = new Date();
+    d.setMonth(d.getMonth()-5+i);
+    return d;
+  });
+  const monthData = months.map(m => {
+    const y = m.getFullYear(), mo = m.getMonth();
+    return viewData.filter(s=>{
+      const d = new Date(s.tglSurat);
+      return d.getFullYear()===y && d.getMonth()===mo;
+    }).length;
+  });
+  charts.bulanan = new Chart($('chartBulanan'), {
+    type:'line',
+    data:{labels:months.map(m=>m.toLocaleDateString('id-ID',{month:'short'})),datasets:[{label:'Jumlah Surat',data:monthData,borderColor:'#f4b942',tension:.4,fill:true,backgroundColor:'rgba(244,185,66,.1)'}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+  });
+  
+  if(currentUser.role === 'admin') {
+    const userCounts = {};
+    data.forEach(s=>{userCounts[s.userFullname||s.user]=(userCounts[s.userFullname||s.user]||0)+1});
+    const topUsers = Object.entries(userCounts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    charts.user = new Chart($('chartUser'), {
+      type:'bar',
+      data:{labels:topUsers.map(t=>t[0]),datasets:[{label:'Jumlah Surat',data:topUsers.map(t=>t[1]),backgroundColor:'#ec4899'}]},
+      options:{plugins:{legend:{display:false}}}
+    });
+  }
+  
+  if($('chartTrend')) {
+    const months12 = [...Array(12)].map((_,i)=>{
+      const d = new Date();
+      d.setMonth(d.getMonth()-11+i);
+      return d;
+    });
+    const masuk = months12.map(m=>viewData.filter(s=>s.jenis==='masuk'&&new Date(s.tglSurat).getMonth()===m.getMonth()).length);
+    const keluar = months12.map(m=>viewData.filter(s=>s.jenis==='keluar'&&new Date(s.tglSurat).getMonth()===m.getMonth()).length);
+    charts.trend = new Chart($('chartTrend'), {
+      type:'bar',
+      data:{labels:months12.map(m=>m.toLocaleDateString('id-ID',{month:'short'})),datasets:[{label:'Masuk',data:masuk,backgroundColor:'#22c55e'},{label:'Keluar',data:keluar,backgroundColor:'#3b82f6'}]}
+    });
+  }
+  if($('chartAsal')) {
+    const asalCount = {};
+    viewData.forEach(s=>{asalCount[s.asal]=(asalCount[s.asal]||0)+1});
+    const top10 = Object.entries(asalCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    charts.asal = new Chart($('chartAsal'), {
+      type:'bar',
+      data:{labels:top10.map(t=>t[0]),datasets:[{label:'Jumlah',data:top10.map(t=>t[1]),backgroundColor:'#ec4899'}]},
+      options:{indexAxis:'y',plugins:{legend:{display:false}}}
+    });
+  }
+  if($('chartPrioritas')) {
+    const prios = ['Normal','Penting','Segera','Rahasia'];
+    const prioData = prios.map(p=>viewData.filter(s=>s.prioritas===p).length);
+    charts.prioritas = new Chart($('chartPrioritas'), {
+      type:'pie',
+      data:{labels:prios,datasets:[{data:prioData,backgroundColor:['#22c55e','#f4b942','#ef4444','#a855f7']}]}
+    });
+  }
+  if($('chartProduktivitas')) {
+    const userProd = {};
+    data.forEach(s=>{userProd[s.userFullname||s.user]=(userProd[s.userFullname||s.user]||0)+1});
+    const sortedUsers = Object.entries(userProd).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    charts.produktivitas = new Chart($('chartProduktivitas'), {
+      type:'bar',
+      data:{labels:sortedUsers.map(t=>t[0]),datasets:[{label:'Total Input',data:sortedUsers.map(t=>t[1]),backgroundColor:'#06b6d4'}]},
+      options:{indexAxis:'y',plugins:{legend:{display:false}}}
+    });
+  }
+}
+
+function save() {
+  localStorage.setItem('arsipin_v4_data', JSON.stringify(data));
+}
+
+window.onclick = e => { if(e.target==$('modal')) tutupModal(); }
+
+// AUTO INIT - FIX BUG KATEGORI
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    checkLogin();
+    if(currentUser) {
+      renderKategori();
+      updateSubKategori();
+      // Force default value
+      if($('jenis') &&!$('jenis').value) $('jenis').value = 'masuk';
+      if($('kategori') &&!$('kategori').value) $('kategori').value = 'Umum';
+    }
+  }, 300);
+});
+
+checkLogin();
+</script>
+</body>
+</html>
